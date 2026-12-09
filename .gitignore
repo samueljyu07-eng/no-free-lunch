@@ -1,0 +1,9 @@
+node_modules
+.next
+.env*.local
+.env
+coverage
+*.tsbuildinfo
+.vitest-attachments
+__screenshots__
+.DS_Store

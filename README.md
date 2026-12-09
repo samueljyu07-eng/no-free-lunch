@@ -1,0 +1,149 @@
+# No Free Lunch
+
+A skill-challenge platform. Players spend tokens to play Snake, Piano Tiles or
+Stack; paid plays build a shared pot per game; the top verified score in each
+payout window wins that pot.
+
+**Phase 1 of 6 is done: the shared engine and all three games, played locally on
+a fixed seed.** Everything is play money: there are no real payments, no cash-out
+and no KYC code, and none will be added without sign-off.
+
+## Setup
+
+Requires Node 20+ (developed on Node 25) and npm.
+
+```bash
+npm install
+npx playwright install chromium   # for the browser half of the test suite
+npm run dev                        # http://localhost:3000
+```
+
+- `/` lists the games; `/play/snake`, `/play/piano`, `/play/stack` play them.
+- Add `?seed=123` to a play URL to try another seed. Same seed = same challenge.
+
+### Tests
+
+```bash
+npm test             # engine tests in Node, then the same tests in headless Chromium
+npm run test:node
+npm run test:browser
+npm run typecheck
+```
+
+### Supabase (phase 2, not needed yet)
+
+Phase 2 uses a hosted Supabase project. You will need to create one at
+supabase.com and put its keys in `apps/web/.env.local`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...      # server routes only, never shipped to the browser
+CRON_SECRET=...                    # guards the payout cron route
+```
+
+## Layout
+
+```
+packages/engine/      Shared, deterministic game engines (browser + Node)
+  src/prng.ts         mulberry32 as pure functions over a uint32 state
+  src/games/*.ts      snake, piano, stack: createGame / step / getScore / isOver
+  src/replay.ts       verifyRun(): log checks + full re-simulation = official score
+  src/recorder.ts     Live-run driver: one input per tick, records the log
+  test/               determinism, tampered logs, game rules
+apps/web/             Next.js 16 (App Router) + Tailwind 4
+  src/components/GameStage.tsx   fixed-timestep loop, input, overlays
+  src/games/render/*  canvas renderers (read state, never change it)
+  src/config/economy.ts          every economy number in one place
+```
+
+## How determinism works
+
+- The simulation runs at a fixed 60 ticks/s, separate from rendering. The loop
+  accumulates real time and steps whole ticks; rendering only reads state.
+- All game logic is integer arithmetic. No `Math.random`, no clocks: the tests
+  make `Math.random`, `Date.now` and `performance.now` throw while games run.
+- Every "random" choice (Snake food, Piano lanes, Stack starting side) comes from
+  a mulberry32 stream derived from the window's seed. The PRNG position is part
+  of the game state.
+- A run is fully described by `seed + [{tick, action}]`. The client records that
+  log; the server replays it with the same engine for the official score.
+- A golden test pins a fingerprint of every state in a reference run per game.
+  Node and Chromium must both reproduce it exactly.
+- Runs are capped at 14 minutes of ticks, so every run can be submitted inside
+  the 15-minute play window and server replay cost is bounded.
+
+### Anti-cheat already in the engine (`verifyRun`)
+
+Rejects: non-array logs, malformed entries or extra fields, non-integer or
+out-of-range ticks, unknown actions, more than one action per tick, out-of-order
+ticks, inputs after game over, more than N actions in any one-second window
+(Snake 15, Piano 20, Stack 10), and logs over 20,000 inputs. The live recorder
+drops presses past the same rate limit, so honest players never produce a
+rejected log.
+
+Still to add on the server (phase 3): one submission per playId, 15-minute
+expiry, play-start rate limit, and a wall-clock check that a run's tick count
+fits in the time since the play started.
+
+## Game rules and difficulty ramps
+
+| Game | Score | Ends on | Ramp |
+|---|---|---|---|
+| Snake (20×20) | food eaten | wall, self, full board | 10 ticks/cell, −1 every 5 food, floor 4 |
+| Piano Tiles (4 lanes) | tiles hit | wrong lane, tile scrolls off | 30 units/tick, +2 every 5 tiles, cap 150 (scroll starts on first hit) |
+| Stack | slabs stacked | complete miss | 22 units/tick, +1 every 2 slabs, cap 60; ±25 units snaps to perfect |
+
+All numbers are constants at the top of each engine file.
+
+## Roadmap
+
+- [x] 1. Shared engine, three games playable locally, determinism tests
+- [ ] 2. Supabase schema, auth (magic link), wallet + double-entry ledger
+- [ ] 3. Play flow: start (charge or free play) → play → submit → server verify → leaderboard
+- [ ] 4. Windows, pots (house-seeded starting pot), payout job (cron, idempotent)
+- [ ] 5. Replay viewer, past winners, practice mode
+- [ ] 6. Polish: sound, screen shake, keyboard shortcuts
+
+## Before real money goes live
+
+None of this exists yet, and nothing here is legal advice. Every item needs to be
+done (and most need a lawyer) before tokens can be bought with or cashed out for
+real money.
+
+**Legal structure**
+- [ ] Legal review of the skill-game structure in every launch jurisdiction:
+      whether skill predominates over chance, entry-fee + prize-pool rules, and
+      whether a house rake makes it gambling or a contest under local law.
+- [ ] Review whether the house-seeded starting pot and carryover change that analysis.
+- [ ] Terms of service, official contest rules, privacy policy, refund policy.
+- [ ] Decide what happens to the pot on disputes, cheating findings, or outages.
+
+**Geo-restrictions**
+- [ ] Block or allow by jurisdiction (country, US state, Canadian province),
+      with IP geolocation plus a declared address, and VPN detection.
+- [ ] Enforce at sign-up, at purchase, at play start and at cash-out.
+
+**Identity and age**
+- [ ] KYC provider for identity verification before cash-out (and on thresholds).
+- [ ] Age verification (18+ or local age of majority, which is 19 in BC).
+- [ ] One account per person; duplicate-account and collusion detection.
+- [ ] Sanctions / PEP screening.
+
+**Payments and payouts**
+- [ ] Payment processor that permits skill-gaming (Stripe's restricted-business
+      rules may need explicit approval). Stripe Checkout for token purchases.
+- [ ] Payout rails for cash-out, with fraud holds and chargeback handling.
+- [ ] Separate player funds from operating funds; reconcile the ledger daily.
+- [ ] Purchase and deposit limits; responsible-play tools (limits, self-exclusion).
+
+**Tax and finance**
+- [ ] Prize tax reporting (e.g. US 1099-MISC thresholds; Canadian treatment of prizes).
+- [ ] Sales tax / GST/PST treatment of token sales and the rake.
+- [ ] Accounting treatment of unredeemed tokens and pot liabilities.
+
+**Integrity and security**
+- [ ] Security review of the ledger, Postgres functions and RLS policies.
+- [ ] Anti-cheat review beyond replay verification (bots that play humanly,
+      input-timing analysis, account sharing).
+- [ ] Audit log of every money movement and admin action; incident runbook.

@@ -1,0 +1,22 @@
+{
+  "name": "no-free-lunch",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "vitest run --project engine-node && vitest run --project engine-browser",
+    "test:node": "vitest run --project engine-node",
+    "test:browser": "vitest run --project engine-browser",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "^4.1.12",
+    "playwright": "^1.65.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
