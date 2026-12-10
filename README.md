@@ -1,4 +1,6 @@
-# No Free Lunch
+# Money for Nothing
+
+<img src="apps/web/public/brand/logo.png" alt="Money for Nothing" height="160">
 
 A skill-challenge platform. Players spend tokens to play Snake, Piano Tiles,
 Stack or Wriggle; paid plays build a shared pot per game; the top verified score in each

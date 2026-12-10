@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { GAME_IDS } from "@nfl/engine";
 import { GAMES } from "@/games/meta";
@@ -5,6 +6,14 @@ import { GAMES } from "@/games/meta";
 export default function Home() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10 lg:px-8">
+      <Image
+        src="/brand/logo.png"
+        alt="Money for Nothing"
+        width={921}
+        height={581}
+        priority
+        className="mb-8 h-40 w-auto sm:h-52"
+      />
       <h1 className="text-4xl font-black tracking-tight">Pick a challenge</h1>
       <p className="mt-2 max-w-2xl text-white/60">
         Same seed for everyone in a payout window, so the top score is pure skill. This is the local
