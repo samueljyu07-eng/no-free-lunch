@@ -1,0 +1,8 @@
+{
+  // Tests are type-checked here (npm run typecheck, CI), not by `next build`:
+  // vitest is a repo-root dev dependency that a deploy of apps/web doesn't install.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}
