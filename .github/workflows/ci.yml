@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate Next.js route types
+        run: npx next typegen
+        working-directory: apps/web
+      - run: npm run typecheck
+      - name: Lint
+        run: npx eslint src
+        working-directory: apps/web
+      - name: Install Chromium for the browser engine tests
+        run: npx playwright install --with-deps chromium
+      # Engine, web and database (embedded Postgres) tests in Node, then the
+      # engine tests again in headless Chromium.
+      - run: npm test
+      - name: Build
+        run: npm run build

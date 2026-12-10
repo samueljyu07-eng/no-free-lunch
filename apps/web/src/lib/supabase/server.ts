@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { supabaseEnv } from "./env";
 
 /**
@@ -10,6 +11,10 @@ import { supabaseEnv } from "./env";
 export async function createClient() {
   const env = supabaseEnv();
   if (!env) return null;
+  // Per-user data is request-time only. Without this, partial prefetching
+  // prerenders with cookies and Supabase's auth client trips the Date.now()
+  // check (it reads the clock for token expiry). Render callers inside <Suspense>.
+  await connection();
   const store = await cookies();
   return createServerClient(env.url, env.key, {
     cookies: {

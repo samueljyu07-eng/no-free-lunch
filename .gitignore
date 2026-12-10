@@ -7,3 +7,6 @@ coverage
 .vitest-attachments
 __screenshots__
 .DS_Store
+
+# Supabase CLI link data
+supabase/.temp

@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
+import { fileURLToPath } from "node:url";
+
+const web = (p: string) => fileURLToPath(new URL(`./apps/web/${p}`, import.meta.url));
 
 const engineTests = ["packages/engine/test/**/*.test.ts"];
 
@@ -22,6 +25,13 @@ export default defineConfig({
             instances: [{ browser: "chromium" }],
           },
         },
+      },
+      {
+        // Server-side web code (payment adapters, economy maths) in Node.
+        resolve: {
+          alias: { "server-only": web("test/server-only-stub.ts"), "@": web("src") },
+        },
+        test: { name: "web", include: ["apps/web/test/**/*.test.ts"], environment: "node" },
       },
       {
         // Schema, ledger and RLS tests against a real (embedded) Postgres 17.
