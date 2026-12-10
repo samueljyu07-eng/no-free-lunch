@@ -66,8 +66,10 @@ The games run without Supabase. Sign-in and the wallet need a hosted project:
 `GET /api/cron/windows` (with `Authorization: Bearer $CRON_SECRET`) opens every
 game's current window and settles closed ones: the top verified score gets the
 pot, and if nobody posted a valid run it carries over. It's idempotent. `vercel.json`
-runs it every 5 minutes on Vercel. Pages also run it lazily when a window is
-missing or overdue, so local development works without a cron.
+runs it daily at 03:05 UTC, just after the Wednesday and Friday 8 PM Vancouver
+closes (Vercel's Hobby plan allows one run a day, sometime within that hour; on
+Pro you can tighten it). Pages also run it lazily when a window is missing or
+overdue, so payouts don't wait for the cron and local development needs none.
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/windows
