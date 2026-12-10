@@ -24,23 +24,37 @@ npm run dev                        # http://localhost:3000
 ### Tests
 
 ```bash
-npm test             # engine tests in Node, then the same tests in headless Chromium
+npm test             # engine + database tests in Node, then engine tests in headless Chromium
+npm run test:db      # schema, ledger and RLS tests on an embedded Postgres
 npm run test:node
 npm run test:browser
 npm run typecheck
 ```
 
-### Supabase (phase 2, not needed yet)
+### Supabase
 
-Phase 2 uses a hosted Supabase project. You will need to create one at
-supabase.com and put its keys in `apps/web/.env.local`:
+The games run without Supabase. Sign-in and the wallet need a hosted project:
 
-```
-NEXT_PUBLIC_SUPABASE_URL=...
-NEXT_PUBLIC_SUPABASE_ANON_KEY=...
-SUPABASE_SERVICE_ROLE_KEY=...      # server routes only, never shipped to the browser
-CRON_SECRET=...                    # guards the payout cron route
-```
+1. Create a project at supabase.com.
+2. Apply the schema. Either paste `supabase/migrations/*.sql` into the SQL editor
+   (in filename order), or use the CLI:
+   ```bash
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push
+   ```
+3. In **Authentication → URL Configuration**, set Site URL to `http://localhost:3000`
+   and add `http://localhost:3000/auth/confirm` to the redirect URLs.
+4. Create `apps/web/.env.local`:
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...   # or NEXT_PUBLIC_SUPABASE_ANON_KEY
+   SUPABASE_SERVICE_ROLE_KEY=...                            # server only, never shipped to the browser
+   ```
+5. Restart `npm run dev`, sign in at `/login`, and check `/wallet` (1,000 welcome tokens).
+
+`npm run test:db` checks the schema against a throwaway local Postgres 17
+(`embedded-postgres`, no Docker): double-entry balance, no overdraws under 60
+concurrent spends, idempotent retries, append-only ledger, and Row Level Security.
 
 ## Layout
 
@@ -51,6 +65,9 @@ packages/engine/      Shared, deterministic game engines (browser + Node)
   src/replay.ts       verifyRun(): log checks + full re-simulation = official score
   src/recorder.ts     Live-run driver: one input per tick, records the log
   test/               determinism, tampered logs, game rules
+supabase/migrations/  Schema: profiles, ledger accounts/transactions/entries, RLS, money functions
+supabase/tests/       Database tests (embedded Postgres + a stand-in for Supabase's auth schema)
+docs/money-plan.md    Approved design for real money (not built)
 apps/web/             Next.js 16 (App Router) + Tailwind 4
   src/components/GameStage.tsx   fixed-timestep loop, input, overlays
   src/games/render/*  canvas renderers (read state, never change it)
@@ -109,7 +126,7 @@ floating-point maths. A full 14-minute run replays in about 0.3 s.
 ## Roadmap
 
 - [x] 1. Shared engine, four games playable locally, determinism tests
-- [ ] 2. Supabase schema, auth (magic link), wallet + double-entry ledger
+- [x] 2. Supabase schema, auth (magic link), wallet + double-entry ledger (sign-in not yet tried against a live project)
 - [ ] 3. Play flow: start (charge or free play) → play → submit → server verify → leaderboard
 - [ ] 4. Windows, pots (house-seeded starting pot), payout job (cron, idempotent)
 - [ ] 5. Replay viewer, past winners, practice mode

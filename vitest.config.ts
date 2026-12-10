@@ -23,6 +23,18 @@ export default defineConfig({
           },
         },
       },
+      {
+        // Schema, ledger and RLS tests against a real (embedded) Postgres 17.
+        test: {
+          name: "db",
+          include: ["supabase/tests/**/*.test.ts"],
+          environment: "node",
+          globalSetup: ["supabase/tests/global-setup.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 120_000,
+        },
+      },
     ],
   },
 });

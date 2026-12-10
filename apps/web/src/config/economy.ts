@@ -1,12 +1,14 @@
 /**
- * Every economy number lives here. Phase 1 uses none of these yet; phases 2–4
- * (wallet, play flow, payouts) read them from this file only.
+ * Every economy number lives here, and the database functions are seeded from
+ * the same values (see supabase/migrations). Design: docs/money-plan.md.
  *
  * PLAY MONEY ONLY. Tokens have no cash value until real payments are added,
- * which needs sign-off first (see README → "Before real money").
+ * which needs legal sign-off and a separate go-ahead first.
+ *
+ * 1 token = 1 cent. All amounts are integer tokens.
  */
 export const ECONOMY = {
-  /** 100 tokens = $1 (display only in phase 1). */
+  /** 100 tokens = $1. */
   tokensPerDollar: 100,
   /** Grant for every new account. */
   signupBonusTokens: 1000,
@@ -21,11 +23,12 @@ export const ECONOMY = {
   rakePercent: 15,
 
   /**
-   * The house seeds every new window's pot with this many tokens (on top of
-   * any carried-over pot). Funded from the house account through the ledger.
-   * Placeholder value: confirm before phase 4.
+   * The house seeds each new window's pot with this many tokens ($10), on top of
+   * any carryover, for the first `seedPotsForWeeks` weeks after launch only.
+   * Funded from house:seed through the ledger.
    */
   windowStartingPotTokens: 1000,
+  seedPotsForWeeks: 4,
 
   /** One free play per user per calendar day in this timezone, on any one game. */
   freePlaysPerDay: 1,
@@ -41,4 +44,18 @@ export const ECONOMY = {
   playSubmitWindowMinutes: 15,
   /** Play starts allowed per user per minute (rate limit). */
   playStartsPerMinute: 10,
+
+  // ---- Real-money settings (unused until real payments are approved) ----
+  /** Minimum deposits, in tokens (cents). */
+  minDepositInteracTokens: 500,
+  minDepositCardTokens: 1000,
+  /** Withdrawals come from winnings only. */
+  minWithdrawalTokens: 2000,
+  /** Default weekly deposit limit; lowering is instant, raising waits this long. */
+  weeklyDepositLimitTokens: 25_000,
+  depositLimitRaiseDelayHours: 24,
+  /** Withdrawals above this (or a first win) wait for a manual replay review. */
+  manualReviewOverTokens: 50_000,
+  manualReviewHoldHours: 48,
+  minimumAge: 19,
 } as const;

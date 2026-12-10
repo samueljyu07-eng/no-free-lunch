@@ -8,15 +8,20 @@
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
-    "test": "vitest run --project engine-node && vitest run --project engine-browser",
+    "test": "vitest run --project engine-node --project db && vitest run --project engine-browser",
+    "test:db": "vitest run --project db",
     "test:node": "vitest run --project engine-node",
     "test:browser": "vitest run --project engine-browser",
     "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@vitest/browser-playwright": "^4.1.12",
+    "embedded-postgres": "^17.12.0-beta.19",
+    "pg": "^8.23.1",
     "playwright": "^1.65.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
-  }
+  },
+  "type": "module"
 }

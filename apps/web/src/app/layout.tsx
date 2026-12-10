@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AccountNav } from "@/components/AccountNav";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -21,8 +23,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               NO FREE LUNCH
             </Link>
             <span className="rounded bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
-              Play money · local test build
+              Play money
             </span>
+            <div className="ml-auto">
+              <Suspense fallback={null}>
+                <AccountNav />
+              </Suspense>
+            </div>
           </nav>
         </header>
         <main className="flex flex-1 flex-col">{children}</main>
