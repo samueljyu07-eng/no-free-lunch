@@ -93,7 +93,7 @@ Afterwards, unplayed pots still carry over. Both numbers live in the config.
 | 1. Bank accounts | Operating + Player Funds. | Owner |
 | 2. Finish the play-money app | Phases 2–6, ledger built to this design. | Claude |
 | 3. Provider applications | 2–3 processors + an identity-check provider. | Owner (Claude drafts) |
-| 4. Test-mode integration | Deposits, payouts, identity checks in test mode; reconciliation, review queue, audit log. Needs go-ahead. | Claude |
+| 4. Test-mode integration | Deposits, payouts, identity checks in test mode; reconciliation, review queue, audit log. **Go-ahead given 2026-12-09; deposits in test mode built (simulated provider + Stripe test). Still to do: identity checks, withdrawals, reconciliation, review queue.** | Claude |
 | 5. Safety review | Ledger and permissions security review; responsible gaming; terms and rules. | Claude + outside review |
 | 6. Soft launch | BC only, invite-only, low limits, seeded pots. | Both |
 | 7. Expand | Cleared provinces, higher limits. | Both |

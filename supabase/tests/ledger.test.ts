@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import pg from "pg";
-import { ECONOMY } from "../../apps/web/src/config/economy";
+import { ECONOMY, playPrice } from "../../apps/web/src/config/economy";
+import { GAME_IDS } from "../../packages/engine/src/index";
 
 let pool: pg.Pool;
 
@@ -58,7 +59,41 @@ describe("config", () => {
   it("database config matches apps/web/src/config/economy.ts", async () => {
     const rows = await q<{ key: string; value: string }>("select key, value from public.app_config");
     const db = Object.fromEntries(rows.map((r) => [r.key, Number(r.value)]));
-    expect(db).toEqual({ signup_bonus_tokens: ECONOMY.signupBonusTokens });
+    expect(db).toEqual({
+      signup_bonus_tokens: ECONOMY.signupBonusTokens,
+      play_price_base_tokens: ECONOMY.playPriceBaseTokens,
+      play_price_pot_permille: Math.round(ECONOMY.playPricePotPercent * 10),
+      play_price_cap_tokens: ECONOMY.playPriceCapTokens,
+      pot_share_percent: ECONOMY.potSharePercent,
+      window_starting_pot_tokens: ECONOMY.windowStartingPotTokens,
+      seeded_windows_per_game: ECONOMY.seedPotsForWeeks * ECONOMY.payoutCloses.length,
+      free_plays_per_day: ECONOMY.freePlaysPerDay,
+      play_submit_window_minutes: ECONOMY.playSubmitWindowMinutes,
+      play_starts_per_minute: ECONOMY.playStartsPerMinute,
+      min_deposit_interac_tokens: ECONOMY.minDepositInteracTokens,
+      min_deposit_card_tokens: ECONOMY.minDepositCardTokens,
+      weekly_deposit_limit_tokens: ECONOMY.weeklyDepositLimitTokens,
+      deposit_limit_raise_delay_hours: ECONOMY.depositLimitRaiseDelayHours,
+    });
+    expect(ECONOMY.potSharePercent + ECONOMY.rakePercent).toBe(100);
+  });
+
+  it("timezone, payout schedule and games match the app", async () => {
+    const [{ tz }] = (await q<{ tz: string }>("select public.app_timezone() as tz")) as [{ tz: string }];
+    expect(tz).toBe(ECONOMY.timezone);
+    const sched = await q<{ weekday: number; hour: number; minute: number }>(
+      "select weekday, hour, minute from public.payout_schedule order by weekday, hour, minute",
+    );
+    expect(sched).toEqual([...ECONOMY.payoutCloses].sort((a, b) => a.weekday - b.weekday));
+    const games = await q<{ id: string }>("select id from public.games order by id");
+    expect(games.map((g) => g.id)).toEqual([...GAME_IDS].sort());
+  });
+
+  it("play price matches playPrice() in economy.ts", async () => {
+    for (const pot of [0, 1, 199, 200, 201, 1000, 12_345, 95_000, 95_001, 1_000_000]) {
+      const [{ price }] = (await q<{ price: string }>("select public.play_price($1) as price", [pot])) as [{ price: string }];
+      expect(Number(price), `pot ${pot}`).toBe(playPrice(pot));
+    }
   });
 });
 

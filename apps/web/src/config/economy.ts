@@ -2,8 +2,8 @@
  * Every economy number lives here, and the database functions are seeded from
  * the same values (see supabase/migrations). Design: docs/money-plan.md.
  *
- * PLAY MONEY ONLY. Tokens have no cash value until real payments are added,
- * which needs legal sign-off and a separate go-ahead first.
+ * Deposits run in TEST MODE only (fake provider or Stripe test keys). Tokens
+ * have no cash value until legal sign-off; live keys are refused in code.
  *
  * 1 token = 1 cent. All amounts are integer tokens.
  */
@@ -58,4 +58,29 @@ export const ECONOMY = {
   manualReviewOverTokens: 50_000,
   manualReviewHoldHours: 48,
   minimumAge: 19,
+  /**
+   * Provinces/territories allowed to deposit. Placeholder until the lawyer
+   * clears the list (Quebec is likely excluded, so it is left out here).
+   */
+  allowedProvinces: ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "SK", "YT"],
 } as const;
+
+export const PROVINCE_NAMES: Record<string, string> = {
+  AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick",
+  NL: "Newfoundland and Labrador", NS: "Nova Scotia", NT: "Northwest Territories",
+  NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec",
+  SK: "Saskatchewan", YT: "Yukon",
+};
+
+/** Play price for a pot, in tokens. Mirrors public.play_price() in the database. */
+export function playPrice(potTokens: number): number {
+  const permille = Math.round(ECONOMY.playPricePotPercent * 10);
+  const variable = Math.ceil((Math.max(potTokens, 0) * permille) / 1000);
+  return Math.min(ECONOMY.playPriceCapTokens, ECONOMY.playPriceBaseTokens + variable);
+}
+
+/** Split of a paid play: the pot gets the rounded-down share, the rake the rest. */
+export function splitPlay(priceTokens: number): { pot: number; rake: number } {
+  const pot = Math.floor((priceTokens * ECONOMY.potSharePercent) / 100);
+  return { pot, rake: priceTokens - pot };
+}

@@ -16,8 +16,7 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
--- Supabase's default grants on the public schema (RLS is what protects tables).
+-- Newer Supabase projects do NOT grant the API roles access to new tables in
+-- `public` by default, so neither does this stub: migrations must grant what
+-- the app needs explicitly (see 20261211000300_grants.sql).
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;

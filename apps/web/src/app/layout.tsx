@@ -24,8 +24,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Image src="/brand/logo.png" alt="Money for Nothing" width={921} height={581} priority className="h-12 w-auto" />
             </Link>
             <span className="rounded bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
-              Play money
+              Test mode
             </span>
+            <Link href="/rules" className="text-sm text-white/50 hover:text-white">
+              How it works
+            </Link>
             <div className="ml-auto">
               <Suspense fallback={null}>
                 <AccountNav />
