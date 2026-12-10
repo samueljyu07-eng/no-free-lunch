@@ -13,7 +13,7 @@
     "test:db": "vitest run --project db",
     "test:node": "vitest run --project engine-node",
     "test:browser": "vitest run --project engine-browser",
-    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit"
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/web --noEmit && tsc -p apps/web/tsconfig.test.json --noEmit"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
