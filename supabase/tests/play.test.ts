@@ -41,9 +41,9 @@ async function closeWindow(id: string | number) {
   );
 }
 
-/** Use a fresh made-up game so each test gets its own windows. */
+/** Use a fresh made-up game (prefixed test_) so each test gets its own windows. */
 async function freshGame(): Promise<string> {
-  const id = `g${crypto.randomUUID().slice(0, 8)}`;
+  const id = `test_${crypto.randomUUID().slice(0, 8)}`;
   await q("insert into public.games (id) values ($1)", [id]);
   return id;
 }

@@ -85,7 +85,8 @@ describe("config", () => {
       "select weekday, hour, minute from public.payout_schedule order by weekday, hour, minute",
     );
     expect(sched).toEqual([...ECONOMY.payoutCloses].sort((a, b) => a.weekday - b.weekday));
-    const games = await q<{ id: string }>("select id from public.games order by id");
+    // Other test files add throwaway test_ games; only the real ones must match.
+    const games = await q<{ id: string }>("select id from public.games where id not like 'test\\_%' order by id");
     expect(games.map((g) => g.id)).toEqual([...GAME_IDS].sort());
   });
 
