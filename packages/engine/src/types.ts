@@ -1,4 +1,4 @@
-export type GameId = "snake" | "piano" | "stack";
+export type GameId = "snake" | "piano" | "stack" | "wriggle";
 
 /** One recorded input. At most one per tick; ticks strictly increase. */
 export interface InputEvent<A extends string = string> {

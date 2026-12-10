@@ -206,6 +206,7 @@ const CAUSE: Record<string, string> = {
   full: "filling the board",
   wrong: "a wrong lane",
   miss: "a miss",
+  crash: "crashing into another worm",
   time: "the time limit",
 };
 

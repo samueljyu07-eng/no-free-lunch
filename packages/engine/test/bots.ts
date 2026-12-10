@@ -17,6 +17,10 @@ import {
   type BaseState,
   type InputLog,
   type SnakeAction,
+  wriggle,
+  headingTo,
+  WRIGGLE,
+  type WriggleAction,
 } from "../src";
 
 export interface BotRun {
@@ -82,5 +86,31 @@ export function stackBot(seed: number, target = 30): BotRun {
     // Drop when the slab is near the tower, with a little deliberate error.
     const err = ((s.score * 37) % 90) - 45;
     return Math.abs(s.offset - err) <= Math.ceil(slideSpeed(s.score) / 2) ? "drop" : null;
+  });
+}
+
+export function wriggleBot(seed: number, target = 12): BotRun {
+  return drive(wriggle, seed, (s) => {
+    const me = s.worms[0]!;
+    if (s.tick - s.aimAt < WRIGGLE.aimEvery) return null;
+    let aim: number;
+    if (s.score >= target) {
+      // Done: head straight for the wall to end the run.
+      aim = headingTo(me.x || 1, me.y);
+    } else if (me.x * me.x + me.y * me.y > (WRIGGLE.arenaRadius - 4000) ** 2) {
+      aim = headingTo(-me.x, -me.y);
+    } else {
+      let best = s.pellets[0]!;
+      let bd = Infinity;
+      for (const p of s.pellets) {
+        const d = (p.x - me.x) ** 2 + (p.y - me.y) ** 2;
+        if (d < bd) { bd = d; best = p; }
+      }
+      aim = headingTo(best.x - me.x, best.y - me.y);
+    }
+    // Boost now and then, to exercise the boost path.
+    if (s.score >= 6 && s.score < 9 && !s.boostWanted) return "boost";
+    if (s.score >= 9 && s.boostWanted) return "coast";
+    return aim === me.target ? null : (`aim${aim}` as WriggleAction);
   });
 }

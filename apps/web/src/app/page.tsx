@@ -10,7 +10,7 @@ export default function Home() {
         Same seed for everyone in a payout window, so the top score is pure skill. This is the local
         test build: games run on a fixed test seed and nothing is charged.
       </p>
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
+      <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {GAME_IDS.map((id) => {
           const g = GAMES[id];
           return (

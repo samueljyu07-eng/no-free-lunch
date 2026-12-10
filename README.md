@@ -1,10 +1,10 @@
 # No Free Lunch
 
-A skill-challenge platform. Players spend tokens to play Snake, Piano Tiles or
-Stack; paid plays build a shared pot per game; the top verified score in each
+A skill-challenge platform. Players spend tokens to play Snake, Piano Tiles,
+Stack or Wriggle; paid plays build a shared pot per game; the top verified score in each
 payout window wins that pot.
 
-**Phase 1 of 6 is done: the shared engine and all three games, played locally on
+**Phase 1 of 6 is done: the shared engine and all four games, played locally on
 a fixed seed.** Everything is play money: there are no real payments, no cash-out
 and no KYC code, and none will be added without sign-off.
 
@@ -18,7 +18,7 @@ npx playwright install chromium   # for the browser half of the test suite
 npm run dev                        # http://localhost:3000
 ```
 
-- `/` lists the games; `/play/snake`, `/play/piano`, `/play/stack` play them.
+- `/` lists the games; `/play/snake`, `/play/piano`, `/play/stack`, `/play/wriggle` play them.
 - Add `?seed=123` to a play URL to try another seed. Same seed = same challenge.
 
 ### Tests
@@ -47,7 +47,7 @@ CRON_SECRET=...                    # guards the payout cron route
 ```
 packages/engine/      Shared, deterministic game engines (browser + Node)
   src/prng.ts         mulberry32 as pure functions over a uint32 state
-  src/games/*.ts      snake, piano, stack: createGame / step / getScore / isOver
+  src/games/*.ts      snake, piano, stack, wriggle: createGame / step / getScore / isOver
   src/replay.ts       verifyRun(): log checks + full re-simulation = official score
   src/recorder.ts     Live-run driver: one input per tick, records the log
   test/               determinism, tampered logs, game rules
@@ -63,7 +63,8 @@ apps/web/             Next.js 16 (App Router) + Tailwind 4
   accumulates real time and steps whole ticks; rendering only reads state.
 - All game logic is integer arithmetic. No `Math.random`, no clocks: the tests
   make `Math.random`, `Date.now` and `performance.now` throw while games run.
-- Every "random" choice (Snake food, Piano lanes, Stack starting side) comes from
+- Every "random" choice (Snake food, Piano lanes, Stack starting side, Wriggle
+  pellets and rival worms) comes from
   a mulberry32 stream derived from the window's seed. The PRNG position is part
   of the game state.
 - A run is fully described by `seed + [{tick, action}]`. The client records that
@@ -78,7 +79,7 @@ apps/web/             Next.js 16 (App Router) + Tailwind 4
 Rejects: non-array logs, malformed entries or extra fields, non-integer or
 out-of-range ticks, unknown actions, more than one action per tick, out-of-order
 ticks, inputs after game over, more than N actions in any one-second window
-(Snake 15, Piano 20, Stack 10), and logs over 20,000 inputs. The live recorder
+(Snake 15, Piano 20, Stack 10, Wriggle 30), and logs over 20,000 inputs. The live recorder
 drops presses past the same rate limit, so honest players never produce a
 rejected log.
 
@@ -93,12 +94,21 @@ fits in the time since the play started.
 | Snake (20×20) | food eaten | wall, self, full board | 10 ticks/cell, −1 every 5 food, floor 4 |
 | Piano Tiles (4 lanes) | tiles hit | wrong lane, tile scrolls off | 30 units/tick, +2 every 5 tiles, cap 150 (scroll starts on first hit) |
 | Stack | slabs stacked | complete miss | 22 units/tick, +1 every 2 slabs, cap 60; ±25 units snaps to perfect |
+| Wriggle (round arena) | pellet value eaten | arena edge, hitting another worm | 4 rival worms, +1 every 30 s, up to 9 |
 
 All numbers are constants at the top of each engine file.
 
+**Wriggle** is an original game: steer with the mouse (the worm turns toward the
+pointer), or hold ←/→ or A/D; hold Space or the mouse button to boost, which
+burns length. Rival worms run a deterministic AI from the window seed; one that
+hits your body dies and leaves pellets. Mouse steering is sent as one of 64
+headings at most 15 times a second, so it fits the same input-log format as the
+other games. Directions come from an integer lookup table and the engine has no
+floating-point maths. A full 14-minute run replays in about 0.3 s.
+
 ## Roadmap
 
-- [x] 1. Shared engine, three games playable locally, determinism tests
+- [x] 1. Shared engine, four games playable locally, determinism tests
 - [ ] 2. Supabase schema, auth (magic link), wallet + double-entry ledger
 - [ ] 3. Play flow: start (charge or free play) → play → submit → server verify → leaderboard
 - [ ] 4. Windows, pots (house-seeded starting pot), payout job (cron, idempotent)

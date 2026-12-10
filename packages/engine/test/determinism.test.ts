@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getEngine, verifyRun, GAME_IDS, type GameId } from "../src";
-import { pianoBot, snakeBot, stackBot, type BotRun } from "./bots";
+import { pianoBot, snakeBot, stackBot, wriggleBot, type BotRun } from "./bots";
 
 const BOTS: Record<GameId, (seed: number) => BotRun> = {
   snake: snakeBot,
   piano: pianoBot,
   stack: stackBot,
+  wriggle: wriggleBot,
 };
 
 /** FNV-1a over the JSON of every state in a run: a fingerprint of the whole trajectory. */
@@ -36,6 +37,7 @@ const GOLDEN: Record<GameId, { seed: number; score: number; endTick: number; has
   snake: { seed: 12345, score: 25, endTick: 2530, hash: "e7dda403" },
   piano: { seed: 12345, score: 60, endTick: 1482, hash: "28e74e64" },
   stack: { seed: 12345, score: 30, endTick: 1512, hash: "f6e0c985" },
+  wriggle: { seed: 12345, score: 12, endTick: 8693, hash: "51b8b2ba" },
 };
 
 describe.each(GAME_IDS)("%s determinism", (game) => {
@@ -53,7 +55,7 @@ describe.each(GAME_IDS)("%s determinism", (game) => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("same seed + input log gives the same score across 1000 runs", () => {
+  it("same seed + input log gives the same score across 1000 runs", { timeout: 60_000 }, () => {
     const seed = 987654321;
     const run = BOTS[game](seed);
     expect(run.score).toBeGreaterThan(5);

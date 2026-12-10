@@ -10,7 +10,7 @@ import {
   type GameId,
   type InputLog,
 } from "@nfl/engine";
-import { BLOCKED_KEYS, GAMES } from "@/games/meta";
+import { BLOCKED_KEYS, GAMES, type Controls } from "@/games/meta";
 
 export type StagePhase = "ready" | "countdown" | "playing" | "over";
 
@@ -49,6 +49,8 @@ export function GameStage({ game, seed, mode, replayLog, speed = 1, onPhase, onT
   const phaseRef = useRef<StagePhase>(initial);
   const [phase, setPhaseState] = useState<StagePhase>(initial);
   const [count, setCount] = useState(3);
+  // Live control state for games that steer continuously (read once per tick).
+  const controls = useRef<Controls>({ held: new Set(), pointer: null, pointerDown: false, last: "pointer" });
 
   // Keep callbacks in refs so the loop never restarts because a parent re-rendered.
   const cb = useRef({ onPhase, onTick, onFinish });
@@ -123,6 +125,9 @@ export function GameStage({ game, seed, mode, replayLog, speed = 1, onPhase, onT
             if (byTick) {
               const a = byTick.get(rec.state.tick);
               if (a) rec.press(a);
+            } else if (meta.poll) {
+              const a = meta.poll(rec.state, controls.current);
+              if (a) rec.press(a);
             }
             rec.tick();
             acc -= STEP_MS;
@@ -165,23 +170,53 @@ export function GameStage({ game, seed, mode, replayLog, speed = 1, onPhase, onT
       const action = meta.keys[e.code];
       if (active && (BLOCKED_KEYS.has(e.code) || action)) e.preventDefault();
       if (e.repeat) return;
+      controls.current.held.add(e.code);
+      if (action || BLOCKED_KEYS.has(e.code) || e.code === "KeyA" || e.code === "KeyD") controls.current.last = "keys";
       if (p === "ready" && (e.code === "Space" || e.code === "Enter")) {
         begin();
         return;
       }
       if (p === "playing" && action) recRef.current?.press(action);
     };
+    const up = (e: KeyboardEvent) => controls.current.held.delete(e.code);
+    const release = () => {
+      controls.current.held.clear();
+      controls.current.pointerDown = false;
+    };
+    const pointerUp = () => (controls.current.pointerDown = false);
     window.addEventListener("keydown", down, { passive: false });
-    return () => window.removeEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", release);
+    window.addEventListener("pointerup", pointerUp);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
+      window.removeEventListener("pointerup", pointerUp);
+    };
   }, [meta, mode, begin]);
+
+  const toLogical = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * meta.width,
+      y: ((e.clientY - r.top) / r.height) * meta.height,
+    };
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (mode !== "play") return;
+    controls.current.pointer = toLogical(e);
+    controls.current.last = "pointer";
+  };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (mode !== "play" || e.button !== 0) return;
     if (phaseRef.current === "ready") return begin();
     if (phaseRef.current !== "playing" || !recRef.current) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * meta.width;
-    const y = ((e.clientY - r.top) / r.height) * meta.height;
+    const { x, y } = toLogical(e);
+    controls.current.pointer = { x, y };
+    controls.current.pointerDown = true;
     const a = meta.pointer(recRef.current.state, x, y);
     if (a) recRef.current.press(a);
   };
@@ -197,6 +232,7 @@ export function GameStage({ game, seed, mode, replayLog, speed = 1, onPhase, onT
       <canvas
         ref={canvasRef}
         onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onContextMenu={(e) => e.preventDefault()}
         className="block h-full w-full touch-none"
         aria-label={`${meta.title} game board`}
