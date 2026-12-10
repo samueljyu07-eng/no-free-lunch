@@ -86,7 +86,8 @@ export const stripeProvider: PaymentProvider = {
       "line_items[0][price_data][currency]": "cad",
       "line_items[0][price_data][unit_amount]": String(req.amount),
       "line_items[0][price_data][product_data][name]": `${req.amount.toLocaleString("en-CA")} tokens (test mode)`,
-      "payment_method_types[0]": "card",
+      // payment_method_types was removed in Stripe API 2026-11-18; this replaces it.
+      "allowed_payment_method_types[0]": "card",
     };
     if (req.email) form.customer_email = req.email;
     const s = (await stripePost("/checkout/sessions", form, `checkout:${req.depositId}`)) as unknown as {
