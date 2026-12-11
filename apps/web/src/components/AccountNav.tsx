@@ -19,6 +19,9 @@ export async function AccountNav() {
       <Link href="/wallet" className="rounded-lg bg-white/10 px-3 py-1.5 font-semibold tabular-nums hover:bg-white/15">
         {formatTokens(Number(data?.total ?? 0))} tokens
       </Link>
+      <Link href="/account" className="text-white/50 hover:text-white">
+        Account
+      </Link>
       <form action="/auth/signout" method="post">
         <button className="text-white/50 hover:text-white">Sign out</button>
       </form>

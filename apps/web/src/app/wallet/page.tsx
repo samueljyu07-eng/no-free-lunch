@@ -35,6 +35,7 @@ const KIND_LABEL: Record<string, string> = {
   refund: "Refund",
   deposit: "Deposit",
   deposit_reversal: "Deposit reversed",
+  account_close: "Account closed",
 };
 
 async function WalletView({ searchParams }: { searchParams: PageProps<"/wallet">["searchParams"] }) {

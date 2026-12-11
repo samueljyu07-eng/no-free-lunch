@@ -1,7 +1,9 @@
+import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
 import { ECONOMY } from "@/config/economy";
 import { formatDollars } from "@/lib/format";
 
-export const metadata = { title: "How it works · Money for Nothing" };
+export const metadata = { title: "Contest rules · Money for Nothing" };
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -10,13 +12,20 @@ export default function RulesPage() {
     .map((c) => `${DAYS[c.weekday]} ${((c.hour + 11) % 12) + 1}:${String(c.minute).padStart(2, "0")} ${c.hour < 12 ? "AM" : "PM"}`)
     .join(" and ");
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-10 text-white/80 lg:px-8 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-white [&_li]:mt-1 [&_ul]:list-disc [&_ul]:pl-5">
-      <h1 className="text-3xl font-black text-white">How it works</h1>
-      <p className="mt-3 rounded-lg bg-amber-400/10 p-3 text-sm text-amber-200 ring-1 ring-amber-400/30">
-        Draft contest rules for the test build. These are not legal terms and have not been reviewed by a lawyer.
-        Deposits are test-mode only and tokens have no cash value.
+    <LegalPage title="Contest rules">
+      <p>
+        These rules are part of the <Link href="/terms">terms of service</Link>. They cover how plays, pots and payouts
+        work.
       </p>
 
+      <h2>Who can enter</h2>
+      <ul>
+        <li>
+          Anyone {ECONOMY.minimumAge} or older with an account who lives in a Canadian province or territory where the
+          service is offered (not Quebec).
+        </li>
+        <li>One account per person.</li>
+      </ul>
       <h2>Windows and pots</h2>
       <ul>
         <li>Each game has its own pot. Windows close every {closes} (Pacific time).</li>
@@ -50,7 +59,36 @@ export default function RulesPage() {
           Runs with impossible input rates, tampered logs, or more game time than real time since the start are
           rejected. Winning runs may be reviewed before cash-out.
         </li>
-        <li>One account per person.</li>
+        <li>Sharing accounts, playing for someone else, or splitting pots with other players isn&apos;t allowed.</li>
+      </ul>
+
+      <h2>Reviews, cheating and disputes</h2>
+      <ul>
+        <li>
+          If a winning run is found to break these rules, the prize is reversed and goes to the next-best valid run in
+          that window, or carries over if there isn&apos;t one.
+        </li>
+        <li>
+          If you think a run of yours was wrongly rejected or a pot was paid wrongly, email us within 14 days of the
+          window closing. Rejected runs are kept so they can be replayed and checked.
+        </li>
+        <li>Our decision after a review is final, subject to your rights under the law.</li>
+      </ul>
+
+      <h2>Outages</h2>
+      <ul>
+        <li>
+          If the service is down for a meaningful part of a window, we may extend the window, void and replay it, or
+          carry the pot over. Plays charged during an outage that couldn&apos;t be submitted are refunded.
+        </li>
+      </ul>
+
+      <h2>Closed accounts</h2>
+      <ul>
+        <li>
+          Closing your account withdraws your runs from windows that are still open, so they can&apos;t win. Results of
+          windows that already closed stand.
+        </li>
       </ul>
 
       <h2>Deposits and limits</h2>
@@ -67,6 +105,6 @@ export default function RulesPage() {
         <li>A disputed payment reverses the deposit and locks the account for review.</li>
         <li>Cash-out isn&apos;t available yet. It needs identity verification and legal sign-off first.</li>
       </ul>
-    </article>
+    </LegalPage>
   );
 }

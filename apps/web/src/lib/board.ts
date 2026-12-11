@@ -1,6 +1,7 @@
 import "server-only";
 import { GAME_IDS, type GameId } from "@nfl/engine";
 import { ECONOMY } from "@/config/economy";
+import { reportError } from "@/lib/report";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -80,7 +81,7 @@ export async function loadWindows(): Promise<Partial<Record<GameId, WindowInfo>>
     GAME_IDS.some((g) => !current(g)) || rows.some((r) => Date.parse(r.closes_at) + graceMs <= now);
   if (stale && hasServiceKey()) {
     const { error } = await createAdminClient().rpc("windows_tick");
-    if (error) console.error("windows_tick failed", error);
+    if (error) await reportError("board.windows_tick", error);
     rows = await read();
   }
   const out: Partial<Record<GameId, WindowInfo>> = {};

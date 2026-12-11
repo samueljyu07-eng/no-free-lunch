@@ -4,6 +4,7 @@ import { apiError, readJson, rpcErrorResponse } from "@/lib/api";
 import { providerFor, type DepositMethod } from "@/lib/payments";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/supabase/server";
+import { reportError } from "@/lib/report";
 
 /**
  * Start a TEST-MODE deposit: {amount (tokens = cents), method}. Creates a
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     await admin.rpc("deposit_attach_checkout", { p_deposit: depositId, p_checkout_ref: checkout.checkoutRef });
     return NextResponse.json({ url: checkout.url, depositId });
   } catch (e) {
-    console.error("checkout failed", e);
+    await reportError("payments.checkout", e, { provider: provider.id, deposit: depositId });
     await admin.rpc("deposit_fail", { p_provider: provider.id, p_deposit: depositId });
     return apiError(502, "Couldn't reach the payment provider. Try again.");
   }

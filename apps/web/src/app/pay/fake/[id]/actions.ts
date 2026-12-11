@@ -1,5 +1,6 @@
 "use server";
 
+import { reportError } from "@/lib/report";
 import { redirect } from "next/navigation";
 import { applyPaymentEvent } from "@/lib/payments";
 import { fakeEnabled, fakeProvider, signFake } from "@/lib/payments/fake";
@@ -29,6 +30,6 @@ export async function completeFakePayment(form: FormData) {
   const headers = new Headers({ "x-fake-signature": signFake(body) });
   const event = await fakeProvider.parseWebhook(body, headers);
   const result = await applyPaymentEvent(event);
-  if (!result.ok) console.error("fake payment failed", result.detail);
+  if (!result.ok) await reportError("payments.fake", result.detail, { deposit: d.id });
   redirect(`/wallet?deposit=${d.id}${outcome === "failed" ? "&cancelled=1" : ""}`);
 }
