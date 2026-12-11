@@ -25,6 +25,8 @@ npm run dev                        # http://localhost:3000
 ```
 
 - `/` lists the games with their live pots; `/play/<game>` plays them; `/wallet` adds funds; `/rules` explains it.
+- `/account` downloads a player's data as JSON or closes the account (anonymised tombstone; the ledger is kept).
+- Server errors are logged as JSON lines; set `ALERT_WEBHOOK_URL` to also get a Slack/Discord alert for each.
 - Without Supabase, the play pages fall back to practice mode on a fixed seed.
 - Add `?seed=123` to a play URL to practise another seed. Same seed = same challenge.
 
@@ -193,6 +195,8 @@ real money.
       whether a house rake makes it gambling or a contest under local law.
 - [ ] Review whether the house-seeded starting pot and carryover change that analysis.
 - [ ] Terms of service, official contest rules, privacy policy, refund policy.
+      Drafts are at `/terms`, `/rules` and `/privacy` (placeholders in
+      `apps/web/src/config/legal.ts`); they need a lawyer, and a refund policy.
 - [ ] Decide what happens to the pot on disputes, cheating findings, or outages.
 
 **Geo-restrictions**

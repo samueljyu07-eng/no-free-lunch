@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
+import { reportError } from "@/lib/report";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
 
   const { data, error } = await createAdminClient().rpc("windows_tick");
   if (error) {
-    console.error("windows_tick failed", error);
+    await reportError("cron.windows_tick", error);
     return apiError(500, error.message);
   }
   return NextResponse.json(data);

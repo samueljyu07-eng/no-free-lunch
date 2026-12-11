@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { applyPaymentEvent, getProvider } from "@/lib/payments";
+import { reportError } from "@/lib/report";
 
 /**
  * Provider webhooks: /api/payments/webhook/stripe (and /fake in development).
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/payments/we
   }
   const result = await applyPaymentEvent(event);
   if (!result.ok) {
-    console.error(`webhook ${id}: ${event.type} failed`, result.detail);
+    await reportError(`payments.webhook.${id}`, result.detail, { event: event.type });
     return NextResponse.json({ error: "not applied" }, { status: 500 });
   }
   return NextResponse.json({ received: true });
